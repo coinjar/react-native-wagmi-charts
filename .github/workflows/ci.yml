@@ -36,7 +36,7 @@ jobs:
 
       - run: pnpm format:check
 
-      - run: pnpm build
+      - run: pnpm test
 
       # Integration smoke test: the library bundles and builds through
       # react-native-web with the real chart screens.

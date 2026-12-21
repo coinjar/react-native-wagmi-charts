@@ -17,15 +17,37 @@ export const formatPrice = ({
     defaultPrice = defaultPrice.toString();
   }
 
-  const value = _value || defaultPrice?.replace?.(',', '');
+  const value = (_value || (defaultPrice?.replace?.(/,/g, '') ?? '')).trim();
   if (!value) {
     return `0.00`;
   }
 
+  const signlessValue = value.replace(/^[+-]/, '').toLowerCase();
+  const [coefficient = '', exponentText] = signlessValue.split('e');
+  let decimalValue = signlessValue;
+
+  if (exponentText !== undefined) {
+    const exponent = Number(exponentText);
+    const [integerPart = '', fractionPart = ''] = coefficient.split('.');
+    const digits = `${integerPart}${fractionPart}`;
+    const decimalIndex = integerPart.length + exponent;
+
+    if (decimalIndex <= 0) {
+      decimalValue = `0.${'0'.repeat(-decimalIndex)}${digits}`;
+    } else if (decimalIndex >= digits.length) {
+      decimalValue = `${digits}${'0'.repeat(decimalIndex - digits.length)}`;
+    } else {
+      decimalValue = `${digits.slice(0, decimalIndex)}.${digits.slice(decimalIndex)}`;
+    }
+  }
+
   const decimals =
     precision ??
-    (Number(value) < 1
-      ? Math.min(8, value.toString().slice(2).search(/[^0]/g) + 3)
+    (Math.abs(Number(value)) < 1
+      ? Math.min(
+          8,
+          decimalValue.slice(decimalValue.indexOf('.') + 1).search(/[^0]/g) + 3
+        )
       : 2);
 
   let res = `${Number(value).toFixed(decimals)}`;

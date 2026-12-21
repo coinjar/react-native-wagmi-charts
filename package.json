@@ -9,6 +9,8 @@
   "source": "src/index",
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "pretest": "pnpm build",
+    "test": "node --test test/*.test.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
