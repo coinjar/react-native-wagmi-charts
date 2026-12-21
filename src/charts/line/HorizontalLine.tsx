@@ -74,7 +74,13 @@ export function LineChartHorizontalLine({
      */
 
     const offsetTop = yDomain.max - at.value;
-    const percentageOffsetTop = offsetTop / (yDomain.max - yDomain.min);
+    // A flat domain (every value equal) has no height to divide by. The path
+    // is drawn in the middle then (d3's scaleLinear maps a flat domain to the
+    // middle of its range), so the line goes there too instead of NaN.
+    const percentageOffsetTop =
+      yDomain.max === yDomain.min
+        ? 0.5
+        : offsetTop / (yDomain.max - yDomain.min);
     const heightBetweenGutters = chartDrawingHeight - gutter * 2;
     const offsetTopPixels = gutter + percentageOffsetTop * heightBetweenGutters;
 
