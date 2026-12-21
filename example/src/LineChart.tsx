@@ -28,6 +28,7 @@ const DATASETS = {
     ...lineData2,
     ...lineData,
   ]).flat(),
+  'Flat': lineData.map(({ timestamp }) => ({ timestamp, value: 33500 })),
 };
 type DatasetKey = keyof typeof DATASETS;
 const DATASET_KEYS = Object.keys(DATASETS) as DatasetKey[];
@@ -63,6 +64,7 @@ type Flag =
   | 'Highlight'
   | 'Markers'
   | 'Axis'
+  | 'Baseline'
   | 'Snap to Point'
   | 'Persist on End'
   | 'No Label Space'
@@ -202,6 +204,9 @@ export default function LineChartScreen() {
                   />
                 </>
               )}
+              {on('Baseline') && (
+                <LineChart.HorizontalLine at={{ value: data[0]!.value }} />
+              )}
               {on('Highlight') && (
                 <LineChart.Highlight
                   color={seriesColor(index + 1)}
@@ -321,7 +326,13 @@ export default function LineChartScreen() {
       </ControlGroup>
 
       <ControlGroup title="Appearance">
-        {flagChips('Min/Max Labels', 'Highlight', 'Markers', 'Axis')}
+        {flagChips(
+          'Min/Max Labels',
+          'Highlight',
+          'Markers',
+          'Axis',
+          'Baseline'
+        )}
       </ControlGroup>
 
       <ControlGroup title="Cursor">
