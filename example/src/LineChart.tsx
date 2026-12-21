@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { curveStep } from 'd3-shape';
 import type {
   LineChartTooltipPosition,
   TLineChartDataProp,
@@ -63,6 +64,7 @@ type Flag =
   | 'Highlight'
   | 'Markers'
   | 'Axis'
+  | 'Step'
   | 'Snap to Point'
   | 'Persist on End'
   | 'No Label Space'
@@ -183,6 +185,7 @@ export default function LineChartScreen() {
             width={size}
             height={size}
             xAxisLabelHeight={on('No Label Space') ? 0 : undefined}
+            shape={on('Step') ? curveStep : undefined}
           >
             <LineChart.Path color={color}>
               {background === 'gradient' && <LineChart.Gradient />}
@@ -321,7 +324,7 @@ export default function LineChartScreen() {
       </ControlGroup>
 
       <ControlGroup title="Appearance">
-        {flagChips('Min/Max Labels', 'Highlight', 'Markers', 'Axis')}
+        {flagChips('Min/Max Labels', 'Highlight', 'Markers', 'Axis', 'Step')}
       </ControlGroup>
 
       <ControlGroup title="Cursor">

@@ -9,9 +9,8 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
 import { LineChartDimensionsContext } from './Chart';
 import { StyleSheet } from 'react-native';
-import { bisectCenter } from 'd3-array';
-import { scaleLinear } from 'd3-scale';
 import { useLineChart } from './useLineChart';
+import { getClosestPoint, getPointX } from './utils/getClosestPoint';
 import { useEffect } from 'react';
 
 export type LineChartCursorProps = {
@@ -52,67 +51,30 @@ export function LineChartCursor({
     [data, xDomain]
   );
 
-  // Same scale as in /src/charts/line/utils/getPath.ts
-  const scaleX = React.useMemo(() => {
-    const domainArray = xDomain ?? [0, xValues.length];
-    return scaleLinear().domain(domainArray).range([0, width]);
-  }, [width, xDomain, xValues.length]);
-
-  const linearScalePositionAndIndex = React.useCallback(
-    ({ xPosition }: { xPosition: number }) => {
-      if (!parsedPath) {
-        return;
-      }
-
-      // Calculate a scaled timestamp for the current touch position
-      const xRelative = scaleX.invert(xPosition);
-
-      const closestIndex = bisectCenter(xValues, xRelative);
-      const pathDataDelta = Math.abs(parsedPath.curves.length - xValues.length); // sometimes there is a difference between data length and number of path curves.
-      const closestPathCurve = Math.max(
-        Math.min(closestIndex, parsedPath.curves.length + 1) - pathDataDelta,
-        0
-      );
-
-      const curveSegment =
-        closestIndex > 0 && parsedPath.curves[closestPathCurve]
-          ? parsedPath.curves[closestPathCurve]
-          : null;
-      const newXPosition = (curveSegment ? curveSegment.to : parsedPath.move).x;
-      // Update values
-      currentIndex.value = closestIndex;
-      currentX.value = newXPosition;
-    },
-    [currentIndex, currentX, parsedPath, scaleX, xValues]
-  );
-
   useEffect(() => {
-    if (at !== undefined) {
-      const xPosition = scaleX(at);
-      runOnJS(linearScalePositionAndIndex)({ xPosition });
+    if (at !== undefined && parsedPath && xValues.length > 0) {
+      const index = Math.min(Math.max(Math.round(at), 0), xValues.length - 1);
+      currentIndex.value = index;
+      currentX.value = getPointX(xValues, index, width, xDomain);
       isActive.value = true;
     }
-  }, [at, scaleX, isActive, linearScalePositionAndIndex]);
+  }, [
+    at,
+    currentIndex,
+    currentX,
+    isActive,
+    parsedPath,
+    width,
+    xDomain,
+    xValues,
+  ]);
 
   const updatePosition = (xPosition: number) => {
     'worklet';
-    if (parsedPath) {
-      // on Web, we could drag the cursor to be negative, breaking it
-      // so we clamp the index at 0 to fix it
-      // https://github.com/coinjar/react-native-wagmi-charts/issues/24
-      const minIndex = 0;
-      const boundedIndex = Math.max(
-        minIndex,
-        Math.round(xPosition / width / (1 / (data ? data.length - 1 : 1)))
-      );
-
-      if (snapToPoint) {
-        // We have to run this on the JS thread unfortunately as the scaleLinear functions won't work on UI thread
-        runOnJS(linearScalePositionAndIndex)({ xPosition });
-      } else if (!snapToPoint) {
-        currentX.value = xPosition;
-        currentIndex.value = boundedIndex;
-      }
+    if (parsedPath && xValues.length > 0) {
+      const { index, x } = getClosestPoint(xValues, xPosition, width, xDomain);
+      currentIndex.value = index;
+      currentX.value = snapToPoint ? x : xPosition;
     }
   };
 

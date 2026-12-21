@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native';
 
 import { LineChartDimensionsContext } from '../Chart';
 import { useLineChart } from '../useLineChart';
+import { getClosestPoint } from '../utils/getClosestPoint';
 
 /**
  * Whether a real DOM is available. This file only loads on web, but it still
@@ -96,8 +97,14 @@ class HoverStateManager {
 const hoverStateManager = new HoverStateManager();
 
 export const LineChartHoverTrap = () => {
-  const { width, parsedPath } = React.useContext(LineChartDimensionsContext);
-  const { currentX, currentIndex, isActive, data } = useLineChart();
+  const { pathWidth: width, parsedPath } = React.useContext(
+    LineChartDimensionsContext
+  );
+  const { currentX, currentIndex, isActive, data, xDomain } = useLineChart();
+  const xValues = React.useMemo(
+    () => (data ?? []).map(({ timestamp }, i) => (xDomain ? timestamp : i)),
+    [data, xDomain]
+  );
 
   const onMouseMove = React.useCallback(
     (e: React.MouseEvent<HTMLElement>) => {
@@ -107,25 +114,21 @@ export const LineChartHoverTrap = () => {
         return;
       }
 
-      if (!parsedPath) return;
+      if (!parsedPath || xValues.length === 0) return;
 
       const rect = e.currentTarget.getBoundingClientRect();
       const boundedX = Math.min(e.clientX - rect.left, width);
       isActive.value = true;
       currentX.value = boundedX;
 
-      // on Web, we could drag the cursor to be negative, breaking it
-      // so we clamp the index at 0 to fix it
-      // https://github.com/coinjar/react-native-wagmi-charts/issues/24
-      const minIndex = 0;
-      const boundedIndex = Math.max(
-        minIndex,
-        Math.round(boundedX / width / (1 / (data ? data.length - 1 : 1)))
-      );
-
-      currentIndex.value = boundedIndex;
+      currentIndex.value = getClosestPoint(
+        xValues,
+        Math.max(0, boundedX),
+        width,
+        xDomain
+      ).index;
     },
-    [currentIndex, currentX, data, isActive, parsedPath, width]
+    [currentIndex, currentX, isActive, parsedPath, width, xDomain, xValues]
   );
 
   const onMouseLeave = React.useCallback(() => {
